@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiffin Counter</title>
+<style>
+:root{--bg:#faf7f2;--surface:#fff;--text:#1f1b16;--muted:#7a7266;--line:#e8e1d6;--accent:#d9631e;--today:#fff6e8;--green:#2e8b57;--green-soft:#e3f3ea;--red:#c0392b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17140f;--surface:#221e17;--text:#f2ece2;--muted:#a39a8b;--line:#38322a;--accent:#f08a4b;--today:#2c2418;--green:#4cc38a;--green-soft:#17301f;--red:#ff7a6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17140f;--surface:#221e17;--text:#f2ece2;--muted:#a39a8b;--line:#38322a;--accent:#f08a4b;--today:#2c2418;--green:#4cc38a;--green-soft:#17301f;--red:#ff7a6b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:190px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:520px;margin:0 auto;padding:0 14px 40px}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:12px 0 8px;z-index:5}
+.month{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.month h1{font-size:1.1rem;margin:0;font-weight:700}
+.month button{border:1px solid var(--line);background:var(--surface);color:var(--text);width:40px;height:40px;border-radius:10px;font-size:1.1rem;cursor:pointer}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.card.big{background:var(--accent);border-color:var(--accent)}
+.card.big .lbl,.card.big .val,.card.big .sub{color:#fff}
+.lbl{font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.val{font-size:1.4rem;font-weight:800;margin-top:1px}
+.sub{font-size:.7rem;color:var(--muted);margin-top:1px}
+.green .val{color:var(--green)}.due .val{color:var(--red)}
+.pay{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0 10px}
+.pay h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+.payrow{display:flex;gap:8px}
+.payrow input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);padding:0 12px;font-size:1rem}
+.payrow button{height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--green);color:#fff;font-weight:700;font-size:.95rem;cursor:pointer}
+.hist{margin-top:10px;font-size:.85rem}
+.hist div{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.hist button{border:0;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:0 6px}
+.hist .none{color:var(--muted);border:0;padding:0}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:center;padding:10px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:14px}
+td{padding:2px 6px;border-bottom:1px solid var(--line);text-align:center}
+tr:last-child td{border-bottom:0}
+tr.today td{background:var(--today)}
+tr.today td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.d{font-weight:600}.w{color:var(--muted);font-size:.78rem;margin-left:6px}
+tr.allpaid .d{text-decoration:line-through;color:var(--muted)}
+label.chk{display:flex;align-items:center;justify-content:center;height:44px;cursor:pointer}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:28px;height:28px;border:2px solid var(--line);border-radius:8px;background:var(--bg);display:grid;place-content:center;cursor:pointer;margin:0}
+input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:checked::after{content:"✓";color:#fff;font-weight:800;font-size:1rem;line-height:1}
+input[type=checkbox].paid:checked{background:linear-gradient(to top right,transparent calc(50% - 1.5px),var(--red) calc(50% - 1.5px),var(--red) calc(50% + 1.5px),transparent calc(50% + 1.5px)),var(--green-soft);border-color:var(--green)}
+input[type=checkbox].paid:checked::after{color:var(--green)}
+.foot{text-align:center;color:var(--muted);font-size:.75rem;margin-top:14px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="month">
+      <button id="prev" aria-label="Previous month">‹</button>
+      <h1 id="title"></h1>
+      <button id="next" aria-label="Next month">›</button>
+    </div>
+    <div class="stats">
+      <div class="card"><div class="lbl">Tiffins this month</div><div class="val" id="count">0</div><div class="sub" id="split"></div></div>
+      <div class="card big"><div class="lbl">Amount this month</div><div class="val" id="amount">₹0</div><div class="sub">₹80 per tiffin</div></div>
+      <div class="card green"><div class="lbl">Total paid</div><div class="val" id="paid">₹0</div><div class="sub" id="paidsub"></div></div>
+      <div class="card due"><div class="lbl">Balance due</div><div class="val" id="due">₹0</div><div class="sub" id="duesub"></div></div>
+    </div>
+  </header>
+
+  <div class="pay">
+    <h2>Add payment</h2>
+    <div class="payrow">
+      <input id="amt" type="number" inputmode="numeric" min="1" placeholder="Amount paid (₹)">
+      <button id="addpay">Add</button>
+    </div>
+    <div class="hist" id="hist"></div>
+  </div>
+
+  <table>
+    <thead><tr><th>Date</th><th>Lunch</th><th>Dinner</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="foot">Tick = tiffin came · blank = didn’t.<br>Payments cross out the oldest tiffins first (₹80 each).<br><span id="status">Saved on this device.</span></div>
+</div>
+<script>
+(function(){
+  var PRICE = 80, KEY = "tiffin-ledger-v2", OLD = "tiffin-ledger-v1";
+  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  var data = {ticks:{}, pays:[]};
+
+  function normalize(o){
+    if (!o || typeof o !== "object") return {ticks:{}, pays:[]};
+    return {ticks: (o.ticks && typeof o.ticks === "object") ? o.ticks : {}, pays: Array.isArray(o.pays) ? o.pays : []};
+  }
+  function isEmpty(o){ return !Object.keys(o.ticks).length && !o.pays.length; }
+
+  // ---- storage: localStorage first, IndexedDB as a mirror/backup ----
+  function lsLoad(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) return normalize(JSON.parse(raw));
+      var old = localStorage.getItem(OLD);
+      if (old) return {ticks: JSON.parse(old) || {}, pays: []};
+    } catch(e){}
+    return null;
+  }
+  function idb(cb){
+    try {
+      var r = indexedDB.open("tiffin-db", 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore("kv"); };
+      r.onsuccess = function(){ cb(r.result); };
+      r.onerror = function(){ cb(null); };
+    } catch(e){ cb(null); }
+  }
+  function idbSave(json){
+    idb(function(db){ if (!db) return; try { db.transaction("kv","readwrite").objectStore("kv").put(json, KEY); } catch(e){} });
+  }
+  function idbLoad(cb){
+    idb(function(db){
+      if (!db) return cb(null);
+      try {
+        var q = db.transaction("kv","readonly").objectStore("kv").get(KEY);
+        q.onsuccess = function(){ try { cb(q.result ? normalize(JSON.parse(q.result)) : null); } catch(e){ cb(null); } };
+        q.onerror = function(){ cb(null); };
+      } catch(e){ cb(null); }
+    });
+  }
+  function save(){
+    var json = JSON.stringify(data), ok = false;
+    try { localStorage.setItem(KEY, json); ok = true; } catch(e){}
+    idbSave(json);
+    document.getElementById("status").textContent = ok ? "Saved on this device." : "Saved in backup storage on this device.";
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+
+  var now = new Date();
+  var y = now.getFullYear(), m = now.getMonth();
+  var rows = document.getElementById("rows");
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function inr(n){ return "₹" + n.toLocaleString("en-IN"); }
+
+  function paidSet(){
+    var totalPaid = 0;
+    data.pays.forEach(function(p){ totalPaid += Number(p.amt) || 0; });
+    var n = Math.floor(totalPaid / PRICE), set = {}, keys = Object.keys(data.ticks).sort();
+    for (var i = 0; i < keys.length && n > 0; i++){
+      var r = data.ticks[keys[i]];
+      if (r.l && n > 0){ set[keys[i] + "l"] = 1; n--; }
+      if (r.d && n > 0){ set[keys[i] + "d"] = 1; n--; }
+    }
+    return {set:set, total:totalPaid};
+  }
+
+  function render(){
+    document.getElementById("title").textContent = MONTHS[m] + " " + y;
+    var ps = paidSet().set;
+    var n = new Date(y, m + 1, 0).getDate(), html = "";
+    for (var d = 1; d <= n; d++){
+      var k = y + "-" + pad(m + 1) + "-" + pad(d);
+      var rec = data.ticks[k] || {};
+      var lp = rec.l && ps[k+"l"], dp = rec.d && ps[k+"d"];
+      var all = (rec.l || rec.d) && (!rec.l || lp) && (!rec.d || dp);
+      var isToday = (y === now.getFullYear() && m === now.getMonth() && d === now.getDate());
+      var cls = (isToday ? "today " : "") + (all ? "allpaid" : "");
+      html += '<tr class="' + cls + '"' + (isToday ? ' id="today"' : '') + '><td><span class="d">' + d + ' ' + MONTHS[m].slice(0,3) + '</span><span class="w">' + DAYS[new Date(y, m, d).getDay()] + '</span></td>' +
+        '<td><label class="chk"><input type="checkbox" class="' + (lp ? "paid" : "") + '" data-k="' + k + '" data-m="l"' + (rec.l ? ' checked' : '') + ' aria-label="Lunch ' + d + '"></label></td>' +
+        '<td><label class="chk"><input type="checkbox" class="' + (dp ? "paid" : "") + '" data-k="' + k + '" data-m="d"' + (rec.d ? ' checked' : '') + ' aria-label="Dinner ' + d + '"></label></td></tr>';
+    }
+    rows.innerHTML = html;
+    totals(); renderPays();
+  }
+
+  function totals(){
+    var pre = y + "-" + pad(m + 1) + "-", l = 0, di = 0, allT = 0, k;
+    for (k in data.ticks){
+      var r = data.ticks[k];
+      if (r.l) allT++; if (r.d) allT++;
+      if (k.indexOf(pre) === 0){ if (r.l) l++; if (r.d) di++; }
+    }
+    var t = l + di, ps = paidSet(), paid = ps.total;
+    var paidCount = Object.keys(ps.set).length, owed = allT * PRICE;
+    var bal = owed - paid;
+    document.getElementById("count").textContent = t;
+    document.getElementById("split").textContent = l + " lunch · " + di + " dinner";
+    document.getElementById("amount").textContent = inr(t * PRICE);
+    document.getElementById("paid").textContent = inr(paid);
+    document.getElementById("paidsub").textContent = paidCount + " tiffin" + (paidCount === 1 ? "" : "s") + " crossed out";
+    var due = document.getElementById("due"), sub = document.getElementById("duesub");
+    if (bal >= 0){ due.textContent = inr(bal); sub.textContent = (allT - paidCount) + " unpaid · all months"; }
+    else { due.textContent = inr(0); sub.textContent = inr(-bal) + " advance paid"; }
+  }
+
+  function renderPays(){
+    var h = document.getElementById("hist");
+    if (!data.pays.length){ h.innerHTML = '<div class="none">No payments added yet.</div>'; return; }
+    h.innerHTML = data.pays.slice().reverse().map(function(p){
+      return '<div><span>' + inr(Number(p.amt)) + ' <span style="color:var(--muted)">· ' + p.date + '</span></span><button data-del="' + p.id + '" aria-label="Delete payment">×</button></div>';
+    }).join("");
+  }
+
+  rows.addEventListener("change", function(e){
+    var el = e.target;
+    if (!el.dataset || !el.dataset.k) return;
+    var rec = data.ticks[el.dataset.k] || {};
+    if (el.checked) rec[el.dataset.m] = 1; else delete rec[el.dataset.m];
+    if (rec.l || rec.d) data.ticks[el.dataset.k] = rec; else delete data.ticks[el.dataset.k];
+    save(); render();
+  });
+
+  document.getElementById("addpay").onclick = function(){
+    var inp = document.getElementById("amt"), v = Math.round(Number(inp.value));
+    if (!(v > 0)) { inp.focus(); return; }
+    var d = new Date();
+    data.pays.push({id: String(d.getTime()), amt: v, date: d.getDate() + " " + MONTHS[d.getMonth()].slice(0,3) + " " + d.getFullYear()});
+    inp.value = "";
+    save(); render();
+  };
+  document.getElementById("hist").addEventListener("click", function(e){
+    var id = e.target && e.target.getAttribute && e.target.getAttribute("data-del");
+    if (!id) return;
+    if (!confirm("Delete this payment?")) return;
+    data.pays = data.pays.filter(function(p){ return p.id !== id; });
+    save(); render();
+  });
+  document.getElementById("prev").onclick = function(){ m--; if (m < 0){ m = 11; y--; } render(); };
+  document.getElementById("next").onclick = function(){ m++; if (m > 11){ m = 0; y++; } render(); };
+
+  var first = lsLoad();
+  if (first) data = first;
+  render();
+  var t = document.getElementById("today");
+  if (t) setTimeout(function(){ t.scrollIntoView({block:"center"}); }, 50);
+
+  // If localStorage came back empty, recover from the IndexedDB backup
+  if (!first || isEmpty(first)){
+    idbLoad(function(b){
+      if (b && !isEmpty(b) && isEmpty(data)){ data = b; save(); render(); }
+    });
+  } else { idbSave(JSON.stringify(data)); }
+})();
+</script>
+</body>
+</html>
